@@ -1,0 +1,65 @@
+{
+  "description": "Add this node to store weekly history for trend charts. Connect after 'Calculate Changes' node.",
+  "instructions": [
+    "1. Create a new tab called 'History' in your Google Sheet",
+    "2. Add headers: date, listName, subscribers, change, changePct",
+    "3. Add this node after 'Calculate Changes'",
+    "4. This appends each week's data (doesn't overwrite)",
+    "5. The dashboard will read this for historical trend charts"
+  ],
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Prepare history records for appending to Google Sheets\nconst allItems = $input.all().map(i => i.json);\nconst today = new Date().toISOString().split('T')[0];\n\nconst historyRecords = allItems.map(item => ({\n  date: today,\n  listName: item.listName || item['List Name'] || 'Unknown',\n  subscribers: Number(item.delivered) || 0,\n  change: Number(item.delivered_change) || 0,\n  changePct: item.delivered_change_pct ? ((item.delivered_change_pct) * 100).toFixed(1) : '0'\n}));\n\nreturn historyRecords.map(record => ({ json: record }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [5400, -840],
+      "id": "prepare-history-records",
+      "name": "Prepare History Records"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1oNRie0cViLsNwcap6INbDuCTwqo3YybzZdBxSgM5j7g",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "History",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.date }}",
+            "listName": "={{ $json.listName }}",
+            "subscribers": "={{ $json.subscribers }}",
+            "change": "={{ $json.change }}",
+            "changePct": "={{ $json.changePct }}"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [5600, -840],
+      "id": "append-history-sheet",
+      "name": "Append to History Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIALS_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Prepare History Records": {
+      "main": [[{ "node": "Append to History Sheet", "type": "main", "index": 0 }]]
+    }
+  },
+  "notes": "UPDATE: Replace YOUR_CREDENTIALS_ID with your actual Google Sheets credentials ID from n8n"
+}
